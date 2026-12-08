@@ -21,3 +21,17 @@ venv/
 *.tmp
 *.log
 data/external/*.zip
+
+# Quarto - fichiers générés
+.quarto/
+reports/_presentation_cells/
+reports/presentation.html
+reports/presentation_files/
+
+# Inventaire technique régénérable
+reports/notebook_inventory.csv
+
+# Fichiers de test
+reports/test_presentation.qmd
+reports/test_presentation.html
+reports/test_presentation_files/

@@ -1,0 +1,524 @@
+---
+title: "Life Expectancy"
+subtitle: "Des données à l’estimation de l’espérance de vie | 2000–2015"
+lang: fr
+format:
+  html:
+    theme: flatly
+    toc: true
+    toc-title: "Parcours du projet"
+    toc-location: left
+    toc-depth: 2
+    number-sections: false
+    embed-resources: true
+    smooth-scroll: true
+    anchor-sections: true
+    page-layout: full
+    notebook-links: false
+    css: styles.css
+execute:
+  enabled: false
+  echo: false
+---
+
+# Synthèse du projet
+
+L’espérance de vie à la naissance résume les conditions de mortalité d’une population. Pourquoi varie-t-elle autant entre les pays, et dans quelle mesure les indicateurs disponibles permettent-ils de l’estimer ? Ce projet de science des données étudie ces questions sur la période 2000–2015, à partir du jeu Life Expectancy de Kaggle, enrichi par des sources officielles. L’unité d’observation est le pays–année : chaque ligne représente un pays pour une année donnée. L’objectif est double : comprendre les disparités de longévité et construire une estimation reproductible à partir des indicateurs disponibles.
+
+:::: {.kpi-grid}
+::: {.kpi}
+**2 938**
+
+Observations initiales
+:::
+::: {.kpi}
+**183**
+
+Pays suivis chaque année
+:::
+::: {.kpi}
+**0,88 an**
+
+Erreur absolue moyenne (test final)
+:::
+::: {.kpi}
+**0,9754**
+
+Coefficient de détermination (test final)
+:::
+::::
+
+La démarche articule diagnostic, fiabilisation, exploration, analyse multivariée, modélisation et démonstration. Les travaux sont organisés par questions analytiques, identifiées par des références LEP dans le backlog Agile. Le panel équilibré désigne les 183 pays disposant d’une espérance de vie pour chacune des 16 années étudiées. Les résultats intégrés proviennent des notebooks Python du projet.
+
+::: {.callout-note}
+Les associations statistiques ne démontrent pas une relation causale. Le modèle estime l’espérance de vie à partir d’indicateurs contemporains ; il ne prédit pas automatiquement l’avenir.
+:::
+
+
+
+[Explorer le dépôt GitHub](https://github.com/ikpovenon/life-expectancy){.btn .btn-outline-primary} [Tester le modèle](https://life-expectancy-estimation.streamlit.app/){.btn .btn-primary}
+
+**Démarche.** Le projet suit les étapes de compréhension, préparation, analyse, modélisation et évaluation du cadre CRISP-DM, avec un découpage Agile en questions analytiques (LEP). Les notebooks Python documentent le raisonnement et fournissent les résultats ; Quarto assemble ce rapport reproductible.
+
+# Construire des données fiables
+
+## Périmètre et sources
+
+| Périmètre initial | Description |
+|---|---|
+| Couverture | 193 pays, 2 938 observations, 22 variables |
+| Période | 2000–2015 |
+| Unité | Un pays pour une année |
+| Dimensions | Mortalité, vaccination, santé, économie, éducation et démographie |
+
+Le jeu Kaggle constitue le point de départ. Les séries de la Banque mondiale, de l’OMS et de l’UNICEF servent à vérifier ou reconstruire certains indicateurs ; les données du PNUD enrichissent ensuite le volet économique et éducatif. Les Nations Unies interviennent dans la démonstration de 2016. Les références documentaires figurent en fin de rapport.
+
+## Quelles difficultés posent les données initiales ? — LEP-2
+
+Le fichier initial contient 2 938 observations pays–année et 22 variables. Les contrôles portent sur les doublons, les valeurs manquantes, la couverture temporelle et la cohérence des unités. Aucun doublon pays–année n’est détecté. La population (22,19 %), la vaccination contre l’hépatite B (18,82 %) et le PIB (15,25 %) sont les variables les plus incomplètes. Les variations annuelles parfois très élevées motivent une vérification auprès de sources officielles plutôt qu’une suppression automatique des valeurs atypiques.
+
+{{< embed ../notebooks/01_diagnostic_initial_qualite_des_donnees.ipynb#diagnostic-fig-025 >}}
+
+::: {.callout-note collapse="true" title="Analyses et résultats complémentaires"}
+
+{{< include _presentation_cells/_diagnostic-md-030.md >}}
+
+{{< embed ../notebooks/01_diagnostic_initial_qualite_des_donnees.ipynb#diagnostic-fig-040 >}}
+
+{{< include _presentation_cells/_diagnostic-md-041.md >}}
+
+{{< include _presentation_cells/_diagnostic-md-045.md >}}
+
+{{< include _presentation_cells/_diagnostic-md-055.md >}}
+
+{{< include _presentation_cells/_diagnostic-md-079.md >}}
+
+{{< embed ../notebooks/01_diagnostic_initial_qualite_des_donnees.ipynb#diagnostic-fig-099 >}}
+
+{{< include _presentation_cells/_diagnostic-md-104.md >}}
+
+:::
+
+[Consulter le notebook source](https://github.com/ikpovenon/life-expectancy/blob/main/notebooks/01_diagnostic_initial_qualite_des_donnees.ipynb)
+
+## Comment rendre les données comparables ?
+
+Les séries externes sont rapprochées au moyen des codes ISO3 (identifiants internationaux à trois lettres) et de l’année. Les indicateurs problématiques sont vérifiés et reconstruits à partir de sources documentées. En particulier, toute la variable cible (l’espérance de vie à estimer) est remplacée par la série de la Banque mondiale, afin de ne pas mélanger deux sources d’espérance de vie. Le jeu fiabilisé conserve 2 938 lignes et 23 colonnes ; deux valeurs de la cible restent absentes. Cette étape fournit une base commune aux analyses suivantes.
+
+**Résultats de la fiabilisation : taux de valeurs manquantes**
+
+
+<div class="metric-bars" role="group" aria-label="Comparaison des valeurs">
+<div class="metric-row"><span>Population — avant</span><div class="metric-track" aria-hidden="true"><div class="metric-fill before" style="width:88.760%"></div></div><strong>22,19 %</strong></div>
+<div class="metric-row"><span>Population — après</span><div class="metric-track" aria-hidden="true"><div class="metric-fill after" style="width:0.280%"></div></div><strong>0,07 %</strong></div>
+<div class="metric-row"><span>PIB — avant</span><div class="metric-track" aria-hidden="true"><div class="metric-fill before" style="width:61.000%"></div></div><strong>15,25 %</strong></div>
+<div class="metric-row"><span>PIB — après</span><div class="metric-track" aria-hidden="true"><div class="metric-fill after" style="width:4.080%"></div></div><strong>1,02 %</strong></div>
+<div class="metric-row"><span>Espérance de vie — avant</span><div class="metric-track" aria-hidden="true"><div class="metric-fill before" style="width:1.360%"></div></div><strong>0,34 %</strong></div>
+<div class="metric-row"><span>Espérance de vie — après</span><div class="metric-track" aria-hidden="true"><div class="metric-fill after" style="width:0.280%"></div></div><strong>0,07 %</strong></div>
+</div>
+
+Le taux de lignes complètes atteint 69,57 % (2 044 sur 2 938). La vaccination contre l’hépatite B reste incomplète à 19,03 % : la fiabilisation ne supprime donc pas toutes les lacunes. Les deux valeurs d’espérance de vie absentes concernent les Îles Cook et Niue en 2013. Les taux ci-dessus se rapportent au jeu initial et au jeu fiabilisé de 2 938 lignes, avant la préparation spécifique au modèle.
+
+::: {.callout-note collapse="true" title="Analyses et résultats complémentaires"}
+
+{{< embed ../notebooks/02_preparation_fiabilisation_des_donnees.ipynb#fiabilisation-tab-190 >}}
+
+{{< embed ../notebooks/02_preparation_fiabilisation_des_donnees.ipynb#fiabilisation-tab-061 >}}
+
+{{< include _presentation_cells/_fiabilisation-md-185.md >}}
+
+{{< include _presentation_cells/_fiabilisation-md-189.md >}}
+
+{{< include _presentation_cells/_fiabilisation-md-191.md >}}
+
+:::
+
+[Consulter le notebook source](https://github.com/ikpovenon/life-expectancy/blob/main/notebooks/02_preparation_fiabilisation_des_donnees.ipynb)
+
+# Comprendre les disparités entre pays
+
+## Quels pays se distinguent ? — LEP-14
+
+Les classements comparent les mêmes 183 pays en 2000, 2013 et 2015. Le Japon reste premier, passant de 81,08 à 83,79 ans entre 2000 et 2015. Les dernières positions changent davantage. Malgré une hausse de la moyenne, la hiérarchie relative reste très stable (corrélation de rang de Spearman : 0,963 entre 2000 et 2015). La carte montre que les gains sont géographiquement inégaux.
+
+{{< embed ../notebooks/03_LEP_14_classement_pays.ipynb#lep-14-fig-021 >}}
+
+{{< embed ../notebooks/03_LEP_14_classement_pays.ipynb#lep-14-fig-052 >}}
+
+::: {.callout-note collapse="true" title="Analyses et résultats complémentaires"}
+
+{{< include _presentation_cells/_lep-14-md-022.md >}}
+
+{{< embed ../notebooks/03_LEP_14_classement_pays.ipynb#lep-14-fig-025 >}}
+
+{{< include _presentation_cells/_lep-14-md-026.md >}}
+
+{{< embed ../notebooks/03_LEP_14_classement_pays.ipynb#lep-14-fig-031 >}}
+
+{{< include _presentation_cells/_lep-14-md-032.md >}}
+
+{{< include _presentation_cells/_lep-14-md-045.md >}}
+
+{{< include _presentation_cells/_lep-14-md-053.md >}}
+
+:::
+
+[Consulter le notebook source](https://github.com/ikpovenon/life-expectancy/blob/main/notebooks/03_LEP_14_classement_pays.ipynb)
+
+## Le statut de développement distingue-t-il les pays ? — LEP-15
+
+Les distributions, moyennes annuelles et tests statistiques comparent les catégories Developed et Developing du jeu de données. L’écart moyen diminue de 12,30 ans en 2000 à 10,79 ans en 2015. Le rapprochement reste partiel et irrégulier. Ces moyennes nationales ne sont pas pondérées par la population : elles décrivent les pays, et non l’ensemble des habitants du monde.
+
+{{< embed ../notebooks/04_LEP_15_statut_developpement.ipynb#lep-15-fig-021 >}}
+
+::: {.callout-note collapse="true" title="Analyses et résultats complémentaires"}
+
+{{< embed ../notebooks/04_LEP_15_statut_developpement.ipynb#lep-15-fig-013 >}}
+
+{{< include _presentation_cells/_lep-15-md-014.md >}}
+
+{{< include _presentation_cells/_lep-15-md-022.md >}}
+
+{{< include _presentation_cells/_lep-15-md-025.md >}}
+
+{{< include _presentation_cells/_lep-15-md-031.md >}}
+
+:::
+
+[Consulter le notebook source](https://github.com/ikpovenon/life-expectancy/blob/main/notebooks/04_LEP_15_statut_developpement.ipynb)
+
+## Comment évolue l’espérance de vie ? — LEP-16
+
+Sur le panel équilibré de 183 pays, la moyenne nationale non pondérée passe de 66,40 à 71,20 ans et la médiane de 69,58 à 72,82 ans entre 2000 et 2015. L’écart-type diminue de 9,75 à 8,26 ans. Les trajectoires individuelles et le test t apparié complètent cette lecture : une amélioration générale peut coexister avec des situations nationales défavorables. Ces contrastes motivent l’étude des facteurs associés.
+
+{{< embed ../notebooks/05_LEP_16_evolution_temporelle.ipynb#lep-16-fig-012 >}}
+
+{{< embed ../notebooks/05_LEP_16_evolution_temporelle.ipynb#lep-16-fig-025 >}}
+
+::: {.callout-note collapse="true" title="Analyses et résultats complémentaires"}
+
+{{< include _presentation_cells/_lep-16-md-013.md >}}
+
+{{< include _presentation_cells/_lep-16-md-026.md >}}
+
+{{< include _presentation_cells/_lep-16-md-029.md >}}
+
+:::
+
+[Consulter le notebook source](https://github.com/ikpovenon/life-expectancy/blob/main/notebooks/05_LEP_16_evolution_temporelle.ipynb)
+
+# Identifier les facteurs associés
+
+## Quels indicateurs sanitaires sont associés à la longévité ? — LEP-17
+
+Les indicateurs sanitaires sont harmonisés avant de calculer, pour chaque année, les corrélations de Spearman entre pays. Cette mesure décrit le sens et la force d’une association monotone. Le graphique résume chaque série de coefficients par sa médiane et ses extrêmes annuels, et permet ainsi de distinguer les associations persistantes de celles qui fluctuent. Les indicateurs de mortalité des enfants ressortent particulièrement.
+
+{{< embed ../notebooks/06_LEP_17_facteurs_sanitaires.ipynb#lep-17-fig-061 >}}
+
+::: {.callout-note collapse="true" title="Analyses et résultats complémentaires"}
+
+{{< include _presentation_cells/_lep-17-md-028.md >}}
+
+{{< include _presentation_cells/_lep-17-md-047.md >}}
+
+{{< embed ../notebooks/06_LEP_17_facteurs_sanitaires.ipynb#lep-17-fig-053 >}}
+
+{{< include _presentation_cells/_lep-17-md-054.md >}}
+
+{{< include _presentation_cells/_lep-17-md-062.md >}}
+
+:::
+
+[Consulter le notebook source](https://github.com/ikpovenon/life-expectancy/blob/main/notebooks/06_LEP_17_facteurs_sanitaires.ipynb)
+
+## Quel rôle jouent le revenu et la scolarisation ? — LEP-18
+
+Les données économiques et éducatives sont enrichies notamment par les séries du PNUD. Les corrélations annuelles montrent des associations positives entre espérance de vie, revenu et scolarisation. Le PIB et le RNB par habitant présentent des médianes proches ; la scolarisation attendue est particulièrement stable (coefficients annuels de 0,808 à 0,824).
+
+{{< embed ../notebooks/07_LEP_18_facteurs_socioeconomiques_educatifs.ipynb#lep-18-fig-027 >}}
+
+::: {.callout-note collapse="true" title="Analyses et résultats complémentaires"}
+
+{{< include _presentation_cells/_lep-18-md-008.md >}}
+
+{{< embed ../notebooks/07_LEP_18_facteurs_socioeconomiques_educatifs.ipynb#lep-18-fig-019 >}}
+
+{{< include _presentation_cells/_lep-18-md-020.md >}}
+
+{{< include _presentation_cells/_lep-18-md-028.md >}}
+
+:::
+
+[Consulter le notebook source](https://github.com/ikpovenon/life-expectancy/blob/main/notebooks/07_LEP_18_facteurs_socioeconomiques_educatifs.ipynb)
+
+## Quels facteurs ressortent le plus ? — LEP-19
+
+Le classement des douze indicateurs repose sur la valeur absolue de la médiane des corrélations annuelles. La mortalité avant cinq ans (−0,946) et la mortalité infantile (−0,941) arrivent en tête. Le RNB (+0,858), le PIB (+0,857) et la scolarisation attendue (+0,816) dominent les associations positives. Les indicateurs de mortalité sont aussi liés par construction à l’espérance de vie. Ces résultats ne mesurent pas des effets causaux indépendants ; ils invitent à étudier les profils combinés.
+
+{{< embed ../notebooks/08_LEP_19_associations_les_plus_fortes.ipynb#lep-19-fig-01 >}}
+
+::: {.callout-note collapse="true" title="Analyses et résultats complémentaires"}
+
+{{< embed ../notebooks/08_LEP_19_associations_les_plus_fortes.ipynb#lep-19-tab-01 >}}
+
+{{< include _presentation_cells/_lep-19-analyse-01.md >}}
+
+{{< include _presentation_cells/_lep-19-analyse-02.md >}}
+
+{{< include _presentation_cells/_lep-19-conclusion.md >}}
+
+:::
+
+[Consulter le notebook source](https://github.com/ikpovenon/life-expectancy/blob/main/notebooks/08_LEP_19_associations_les_plus_fortes.ipynb)
+
+# Préparer les données et identifier des profils
+
+## Comment préparer les analyses et la prédiction ? — LEP-20
+
+Pour la modélisation, 18 entrées sont retenues (17 numériques et le statut de développement). Les identifiants pays et l’année ne sont pas des entrées prédictives. Les données sont séparées chronologiquement : entraînement 2000–2011, validation 2012–2013, test 2014–2015. L’imputation (remplacement des valeurs manquantes par une estimation) utilise les médianes par statut calculées sur l’entraînement, avec une médiane globale de secours. Cette séparation évite d’utiliser les informations du test pour ajuster le prétraitement. L’analyse de profils utilise une préparation distincte, décrite ci-dessous.
+
+::: {.callout-note collapse="true" title="Analyses et résultats complémentaires"}
+
+{{< embed ../notebooks/09_LEP_20_preparation_clustering_acp_modelisation.ipynb#lep-20-res-008 >}}
+
+{{< include _presentation_cells/_lep-20-md-005.md >}}
+
+{{< embed ../notebooks/09_LEP_20_preparation_clustering_acp_modelisation.ipynb#lep-20-tab-006 >}}
+
+{{< include _presentation_cells/_lep-20-md-007.md >}}
+
+{{< include _presentation_cells/_lep-20-md-010.md >}}
+
+{{< include _presentation_cells/_lep-20-md-012.md >}}
+
+:::
+
+[Consulter le notebook source](https://github.com/ikpovenon/life-expectancy/blob/main/notebooks/09_LEP_20_preparation_clustering_acp_modelisation.ipynb)
+
+## Existe-t-il des profils de pays similaires ? — LEP-100
+
+Chaque pays est représenté par la médiane de neuf indicateurs sur 2000–2015. Après imputation et standardisation (mise à une échelle comparable), l’analyse en composantes principales (ACP) résume plusieurs indicateurs en un nombre réduit d’axes synthétiques : quatre axes conservent 86,27 % de la variance. Le premier oppose surtout la mortalité au revenu, à la scolarisation et à la vaccination. Le clustering K-means, méthode de regroupement non supervisé qui rapproche les pays de profils similaires, identifie deux groupes de 125 et 58 pays, identiques dans les espaces initial standardisé et réduit (indice de Rand ajusté : 1). Leur espérance de vie médiane est respectivement de 73,76 et 57,96 ans, soit 15,80 ans d’écart. Cette classification décrit des profils, sans établir de mécanisme causal.
+
+:::: {.kpi-grid}
+::: {.kpi}
+**125 pays**
+
+73,76 ans — espérance de vie médiane
+:::
+::: {.kpi}
+**58 pays**
+
+57,96 ans — espérance de vie médiane
+:::
+::: {.kpi}
+**15,80 ans**
+
+Écart entre les médianes
+:::
+::::
+
+| Caractéristique médiane | Groupe de 125 pays | Groupe de 58 pays |
+|---|---:|---:|
+| Vaccination diphtérie (%) | 95,50 | 75,00 |
+| Dépenses de santé par habitant (USD) | 446,89 | 36,73 |
+| Scolarisation attendue (années) | 13,55 | 9,24 |
+
+Le premier groupe présente notamment une mortalité plus faible et davantage de ressources. Le score de silhouette de 0,436 sur les neuf indicateurs standardisés indique une séparation imparfaite ; ces groupes sont des profils statistiques, pas des catégories naturelles absolues.
+
+{{< embed ../notebooks/10_LEP_100_acp_clustering_profils_pays.ipynb#lep-100-fig-020 >}}
+
+{{< embed ../notebooks/10_LEP_100_acp_clustering_profils_pays.ipynb#lep-100-fig-035 >}}
+
+{{< embed ../notebooks/10_LEP_100_acp_clustering_profils_pays.ipynb#lep-100-fig-041 >}}
+
+::: {.callout-note collapse="true" title="Analyses et résultats complémentaires"}
+
+{{< embed ../notebooks/10_LEP_100_acp_clustering_profils_pays.ipynb#lep-100-fig-013 >}}
+
+{{< include _presentation_cells/_lep-100-md-014.md >}}
+
+{{< include _presentation_cells/_lep-100-md-021.md >}}
+
+{{< embed ../notebooks/10_LEP_100_acp_clustering_profils_pays.ipynb#lep-100-fig-023 >}}
+
+{{< include _presentation_cells/_lep-100-md-024.md >}}
+
+{{< embed ../notebooks/10_LEP_100_acp_clustering_profils_pays.ipynb#lep-100-tab-026 >}}
+
+{{< include _presentation_cells/_lep-100-md-027.md >}}
+
+{{< include _presentation_cells/_lep-100-md-030.md >}}
+
+{{< embed ../notebooks/10_LEP_100_acp_clustering_profils_pays.ipynb#lep-100-tab-031 >}}
+
+{{< include _presentation_cells/_lep-100-md-032.md >}}
+
+{{< include _presentation_cells/_lep-100-md-036.md >}}
+
+{{< include _presentation_cells/_lep-100-md-042.md >}}
+
+{{< include _presentation_cells/_lep-100-md-039.md >}}
+
+:::
+
+[Consulter le notebook source](https://github.com/ikpovenon/life-expectancy/blob/main/notebooks/10_LEP_100_acp_clustering_profils_pays.ipynb)
+
+# Construire et évaluer un modèle
+
+## Quelle performance de référence ? — LEP-21
+
+La régression linéaire multiple fournit un point de comparaison simple. Entraînée sur 2000–2011, elle obtient sur 374 observations de validation une erreur absolue moyenne (MAE) de 1,95 an et une racine de l’erreur quadratique moyenne (RMSE) de 2,58 ans. La RMSE accorde davantage de poids aux grandes erreurs. Les mêmes observations servent à comparer les modèles candidats.
+
+{{< embed ../notebooks/11_LEP_21_modele_reference.ipynb#lep-21-tab-005 >}}
+
+::: {.callout-note collapse="true" title="Analyses et résultats complémentaires"}
+
+{{< include _presentation_cells/_lep-21-md-006.md >}}
+
+:::
+
+[Consulter le notebook source](https://github.com/ikpovenon/life-expectancy/blob/main/notebooks/11_LEP_21_modele_reference.ipynb)
+
+## Quel modèle retenir ? — LEP-22
+
+Sur la validation 2012–2013, la forêt aléatoire obtient une MAE de 1,05 an, contre 1,28 pour le gradient boosting et 1,95 pour la régression linéaire. Elle est donc retenue puis réentraînée sur 2000–2013 (2 570 observations), avec recalcul des médianes d’imputation. Sur les 366 observations du test final 2014–2015, sa MAE atteint 0,88 an et sa RMSE 1,31 an. Cette évaluation temporelle mesure la capacité à estimer des années ultérieures avec leurs indicateurs contemporains.
+
+**Comparaison sur la validation 2012–2013 : MAE en années (plus faible = meilleur)**
+
+
+<div class="metric-bars" role="group" aria-label="Comparaison des valeurs">
+<div class="metric-row"><span>Régression linéaire</span><div class="metric-track" aria-hidden="true"><div class="metric-fill before" style="width:97.500%"></div></div><strong>1,95 an(s)</strong></div>
+<div class="metric-row"><span>Gradient boosting</span><div class="metric-track" aria-hidden="true"><div class="metric-fill before" style="width:64.000%"></div></div><strong>1,28 an(s)</strong></div>
+<div class="metric-row"><span>Forêt aléatoire</span><div class="metric-track" aria-hidden="true"><div class="metric-fill after" style="width:52.500%"></div></div><strong>1,05 an(s)</strong></div>
+</div>
+
+La baisse de MAE de validation est d’environ 46 % par rapport à la référence (calcul à partir des valeurs arrondies).
+
+**Évaluation distincte sur le test final 2014–2015**
+
+:::: {.kpi-grid}
+::: {.kpi}
+**0,88 an**
+
+MAE
+:::
+::: {.kpi}
+**1,31 an**
+
+RMSE
+:::
+::: {.kpi}
+**0,9754**
+
+R²
+:::
+::: {.kpi}
+**366**
+
+Observations
+:::
+::::
+
+::: {.callout-note collapse="true" title="Analyses et résultats complémentaires"}
+
+{{< embed ../notebooks/12_LEP_22_comparaison_modeles.ipynb#lep-22-res-008 >}}
+
+{{< embed ../notebooks/12_LEP_22_comparaison_modeles.ipynb#lep-22-tab-005 >}}
+
+{{< include _presentation_cells/_lep-22-md-006.md >}}
+
+{{< include _presentation_cells/_lep-22-md-007.md >}}
+
+{{< include _presentation_cells/_lep-22-md-009.md >}}
+
+:::
+
+[Consulter le notebook source](https://github.com/ikpovenon/life-expectancy/blob/main/notebooks/12_LEP_22_comparaison_modeles.ipynb)
+
+## Que comprend le modèle et où se trompe-t-il ? — LEP-23
+
+Le coefficient de détermination R² atteint 0,9754 sur le test final : la somme des erreurs quadratiques est inférieure de 97,54 % à celle obtenue avec la moyenne observée du test comme prédiction constante. Ce score n’est pas un taux de prédictions exactes. La MAE reste plus élevée pour les pays en développement (0,955 an) que pour les pays développés (0,524 an). L’importance par permutation mesure la hausse de l’erreur lorsque les valeurs d’une entrée sont mélangées : la mortalité avant cinq ans fait passer la MAE de 0,88 à environ 5,07 ans. Elle constitue l’entrée la plus importante selon cette méthode, sans que cela prouve un effet causal. La proximité conceptuelle entre mortalité et espérance de vie limite également l’interprétation de la performance comme capacité de prévision indépendante.
+
+**Importance par permutation sur le test : augmentation moyenne de la MAE**
+
+
+<div class="metric-bars" role="group" aria-label="Comparaison des valeurs">
+<div class="metric-row"><span>Mortalité avant cinq ans</span><div class="metric-track" aria-hidden="true"><div class="metric-fill after" style="width:93.022%"></div></div><strong>4,186 an(s)</strong></div>
+<div class="metric-row"><span>Mortalité adulte</span><div class="metric-track" aria-hidden="true"><div class="metric-fill after" style="width:30.311%"></div></div><strong>1,364 an(s)</strong></div>
+<div class="metric-row"><span>Dépenses de santé par habitant</span><div class="metric-track" aria-hidden="true"><div class="metric-fill after" style="width:21.467%"></div></div><strong>0,966 an(s)</strong></div>
+<div class="metric-row"><span>Mortalité infantile</span><div class="metric-track" aria-hidden="true"><div class="metric-fill after" style="width:12.622%"></div></div><strong>0,568 an(s)</strong></div>
+</div>
+
+Les erreurs maximales atteignent environ neuf ans pour certaines observations (République centrafricaine en 2014 et Soudan du Sud en 2015). Une bonne performance moyenne ne garantit donc pas une estimation fiable pour chaque pays.
+
+::: {.callout-note collapse="true" title="Analyses et résultats complémentaires"}
+
+{{< embed ../notebooks/13_LEP_23_interpretation_modele.ipynb#lep-23-tab-012 >}}
+
+{{< embed ../notebooks/13_LEP_23_interpretation_modele.ipynb#lep-23-tab-009 >}}
+
+{{< embed ../notebooks/13_LEP_23_interpretation_modele.ipynb#lep-23-tab-005 >}}
+
+{{< include _presentation_cells/_lep-23-md-008.md >}}
+
+{{< include _presentation_cells/_lep-23-md-010.md >}}
+
+{{< include _presentation_cells/_lep-23-md-013.md >}}
+
+{{< include _presentation_cells/_lep-23-md-014.md >}}
+
+:::
+
+[Consulter le notebook source](https://github.com/ikpovenon/life-expectancy/blob/main/notebooks/13_LEP_23_interpretation_modele.ipynb)
+
+# Démontrer et déployer la solution
+
+## Le modèle fonctionne-t-il sur des données de 2016 ?
+
+Deux cas illustrent le passage à une année hors entraînement.
+
+| Pays | Estimation | Valeur observée | Écart signé |
+|---|---:|---:|---:|
+| Canada | 80,84 ans | 81,94 ans | −1,10 an |
+| Afrique du Sud | 65,14 ans | 64,75 ans | +0,39 an |
+
+ Chaque estimation utilise huit indicateurs de 2016, le statut de 2015 et neuf valeurs imputées. Ces exemples démontrent l’utilisation du pipeline, mais ne constituent pas une validation générale sur 2016.
+
+{{< embed ../notebooks/demo_2016.ipynb#demo-2016-tab-013 >}}
+
+::: {.callout-note collapse="true" title="Analyses et résultats complémentaires"}
+
+{{< include _presentation_cells/_demo-2016-md-012.md >}}
+
+{{< include _presentation_cells/_demo-2016-md-014.md >}}
+
+:::
+
+[Consulter le notebook source](https://github.com/ikpovenon/life-expectancy/blob/main/notebooks/demo_2016.ipynb)
+
+## Application Streamlit
+
+La forêt aléatoire retenue dans LEP-22 est utilisée dans une application de démonstration qui permet de saisir des indicateurs et d’obtenir une estimation en années. Le parcours d’utilisation est simple : renseigner les indicateurs disponibles, appliquer le prétraitement prévu par le modèle, puis consulter l’estimation. L’application nécessite une connexion Internet ; le rapport HTML demeure consultable séparément. Le dépôt contient le modèle sérialisé (`models/lep22_foret_aleatoire.joblib`) et le code de l’interface (`app.py`).
+
+[Accéder à l’application Life Expectancy](https://life-expectancy-estimation.streamlit.app/){.btn .btn-primary}
+
+[Consulter le code de l’application](https://github.com/ikpovenon/life-expectancy/blob/main/app.py)
+
+# Conclusion et perspectives
+
+Le projet met en évidence des disparités persistantes, malgré une progression moyenne de l’espérance de vie sur le panel étudié. Les associations les plus fortes concernent notamment la mortalité des enfants. L’ACP et le clustering permettent de caractériser deux profils de pays. La forêt aléatoire obtient une MAE de 0,88 an sur le test temporel final.
+
+Les résultats restent conditionnés par la qualité et la disponibilité des indicateurs, les choix d’imputation et la période d’étude. Une validation sur davantage de données récentes et une analyse des écarts de performance selon les pays constitueraient des prolongements utiles.
+
+# Sources et reproductibilité
+
+- Jeu de données initial Life Expectancy (Kaggle), période 2000–2015.
+- [Banque mondiale — World Development Indicators](https://datacatalog.worldbank.org/search/dataset/0037712/world-development-indicators) : séries de population, PIB, espérance de vie et autres indicateurs.
+- [UNICEF — Immunization](https://data.unicef.org/topic/child-health/immunization/) : estimations de couverture vaccinale OMS/UNICEF (WUENIC).
+- [OMS — indicateurs de corpulence chez les adultes](https://www.who.int/data/gho/data/themes/topics/indicator-groups/GHO/bmi-among-adults).
+- PNUD — fichier `HDR25_Composite_indices_complete_time_series_pnud.csv`, revenu et scolarisation.
+- Nations Unies — série 45q15, mortalité adulte, utilisée pour la démonstration 2016.
+- Les notebooks sources précisent les fichiers et traitements effectivement utilisés.
+- [Dépôt GitHub du projet](https://github.com/ikpovenon/life-expectancy).
+
+Les graphiques et tableaux sont intégrés à partir des sorties enregistrées des notebooks. Les interprétations sont extraites des cellules Markdown taguées. Les synthèses introductives et conclusives sont des textes éditoriaux du rapport.
